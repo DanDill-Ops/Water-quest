@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Water Quest · charity: water</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --yellow:#FFC907;
+    --yellow-dark:#5a4800;
+    --navy:#1a2b3c;
+    --water:#4FC3F7;
+    --water-deep:#185fa5;
+    --water-pale:#e6f4fd;
+    --mud:#8a6d3b;
+    --good:#1d9e75;
+    --bad:#e24b4a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100%;}
+  body{
+    font-family:'Poppins',system-ui,sans-serif;
+    color:var(--navy);
+    background:linear-gradient(160deg,#cdeafd 0%,#9fd8f7 100%);
+    min-height:100dvh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:16px;
+    -webkit-tap-highlight-color:transparent;
+    overflow:hidden;
+  }
+
+  .app{
+    width:100%;
+    max-width:440px;
+    background:#f4faff;
+    border-radius:24px;
+    box-shadow:0 18px 50px rgba(20,60,90,.25);
+    overflow:hidden;
+    position:relative;
+  }
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    background:var(--yellow);
+    padding:14px 18px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .logo{font-weight:700;font-size:16px;color:var(--navy);letter-spacing:-.2px;}
+  .logo .colon{color:#fff;}
+  .mute{
+    background:rgba(255,255,255,.5);border:none;border-radius:999px;
+    width:34px;height:34px;font-size:16px;cursor:pointer;color:var(--yellow-dark);
+    display:flex;align-items:center;justify-content:center;
+  }
+
+  /* ---------- HUD ---------- */
+  .hud{
+    display:flex;gap:10px;padding:14px 18px 4px;
+  }
+  .stat{
+    flex:1;background:#fff;border:1px solid #e1eefb;border-radius:14px;
+    padding:8px 12px;text-align:center;
+  }
+  .stat .label{font-size:11px;color:#6b8198;font-weight:500;}
+  .stat .value{font-size:24px;font-weight:700;color:var(--navy);line-height:1.1;}
+  .stat .value.warn{color:var(--bad);}
+
+  .milestone{padding:6px 18px 12px;}
+  .milestone .cap{display:flex;justify-content:space-between;font-size:11px;color:#6b8198;font-weight:500;margin-bottom:4px;}
+  .track{height:9px;background:#dbeafe;border-radius:99px;overflow:hidden;}
+  .fill{height:100%;width:0;background:var(--yellow);border-radius:99px;transition:width .25s ease;}
+
+  /* ---------- grid ---------- */
+  .board{
+    padding:6px 18px 20px;
+    display:grid;grid-template-columns:repeat(3,1fr);gap:12px;
+  }
+  .cell{
+    aspect-ratio:1;background:#dceaf6;border-radius:16px;
+    position:relative;overflow:hidden;cursor:pointer;border:none;
+    box-shadow:inset 0 -4px 0 rgba(150,180,205,.4);
+  }
+  .cell:focus-visible{outline:3px solid var(--water-deep);outline-offset:2px;}
+
+  .pop{
+    position:absolute;left:50%;bottom:8%;transform:translateX(-50%) translateY(120%);
+    transition:transform .14s cubic-bezier(.34,1.56,.64,1);
+    pointer-events:none;
+  }
+  .cell.active .pop{transform:translateX(-50%) translateY(0);}
+  .cell.hit .pop{transform:translateX(-50%) translateY(0) scale(.55);opacity:0;transition:transform .12s ease,opacity .12s ease;}
+
+  /* jerry can — the charity: water icon, as the play piece */
+  .jerry{display:block;width:46px;height:58px;position:relative;}
+  .jerry .body{position:absolute;inset:0;top:9px;background:var(--yellow);border-radius:8px;box-shadow:inset -6px 0 0 rgba(0,0,0,.08);}
+  .jerry .cap{position:absolute;top:0;left:8px;width:14px;height:12px;background:var(--yellow);border-radius:4px 4px 0 0;}
+  .jerry .handle{position:absolute;top:2px;right:9px;width:16px;height:10px;border:3px solid var(--yellow);border-bottom:none;border-radius:6px 6px 0 0;}
+  .jerry .stripe{position:absolute;left:8px;right:8px;top:50%;height:6px;background:rgba(0,0,0,.07);border-radius:2px;}
+
+  /* mud splash — the obstacle */
+  .mud{display:block;width:46px;height:46px;border-radius:50%;background:var(--mud);position:relative;box-shadow:inset -5px -5px 0 rgba(0,0,0,.15);}
+  .mud::before,.mud::after{content:"";position:absolute;background:var(--mud);border-radius:50%;}
+  .mud::before{width:20px;height:20px;top:-7px;left:6px;}
+  .mud::after{width:16px;height:16px;bottom:-5px;right:5px;}
+
+  /* ---------- floating feedback ---------- */
+  .toast{
+    position:absolute;font-weight:700;font-size:15px;pointer-events:none;z-index:5;
+    transform:translate(-50%,-50%);animation:rise .7s ease forwards;
+  }
+  @keyframes rise{0%{opacity:0;transform:translate(-50%,0) scale(.6);}20%{opacity:1;}100%{opacity:0;transform:translate(-50%,-46px) scale(1);}}
+
+  /* ---------- well celebration banner ---------- */
+  .banner{
+    position:absolute;left:50%;top:46%;transform:translate(-50%,-50%) scale(.7);
+    background:var(--good);color:#fff;font-weight:600;font-size:15px;
+    padding:12px 22px;border-radius:16px;opacity:0;z-index:9;text-align:center;
+    box-shadow:0 10px 30px rgba(0,0,0,.2);
+  }
+  .banner.show{animation:cheer 1.6s ease forwards;}
+  @keyframes cheer{0%{opacity:0;transform:translate(-50%,-50%) scale(.7);}15%{opacity:1;transform:translate(-50%,-50%) scale(1);}80%{opacity:1;}100%{opacity:0;transform:translate(-50%,-58%) scale(1);}}
+
+  /* ---------- overlays ---------- */
+  .overlay{
+    position:absolute;inset:0;background:rgba(244,250,255,.97);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:28px;gap:14px;z-index:20;
+  }
+  .overlay.hidden{display:none;}
+  .overlay h1{font-size:34px;font-weight:700;letter-spacing:-.5px;}
+  .overlay .tag{font-size:14px;color:#6b8198;max-width:240px;line-height:1.5;}
+  .big-can{width:64px;height:80px;margin:4px 0;}
+  .big-can .jerry{width:64px;height:80px;}
+  .big-can .jerry .body{top:12px;}
+  .big-can .jerry .cap{width:18px;height:16px;}
+  .big-can .jerry .handle{width:22px;height:14px;top:3px;}
+
+  .score-big{font-size:52px;font-weight:700;color:var(--yellow-dark);line-height:1;}
+  .impact{
+    background:var(--water-pale);border-radius:16px;padding:14px 18px;
+    color:var(--water-deep);font-size:14px;line-height:1.5;max-width:280px;
+  }
+  .impact b{font-weight:700;}
+
+  .btn{
+    border:none;border-radius:999px;font-family:inherit;font-weight:600;
+    font-size:16px;padding:14px 34px;cursor:pointer;width:100%;max-width:260px;
+    transition:transform .08s ease,filter .15s ease;
+  }
+  .btn:active{transform:scale(.97);}
+  .btn-primary{background:var(--yellow);color:var(--yellow-dark);}
+  .btn-primary:hover{filter:brightness(1.04);}
+  .btn-ghost{background:transparent;color:var(--water-deep);border:1.5px solid var(--water);font-size:14px;padding:11px 24px;}
+  .btn-ghost:hover{background:var(--water-pale);}
+
+  .credit{font-size:11px;color:#9bb0c4;margin-top:2px;}
+  .credit a{color:var(--water-deep);text-decoration:none;font-weight:500;}
+
+  @media (prefers-reduced-motion:reduce){
+    *{animation-duration:.001ms !important;transition-duration:.05ms !important;}
+  }
+</style>
+</head>
+<body>
+  <div class="app" id="app">
+
+    <div class="topbar">
+      <div class="logo">charity<span class="colon">:</span> water</div>
+      <button class="mute" id="muteBtn" aria-label="Toggle sound">♪</button>
+    </div>
+
+    <div class="hud">
+      <div class="stat"><div class="label">Score</div><div class="value" id="score" aria-live="polite">0</div></div>
+      <div class="stat"><div class="label">Time</div><div class="value" id="time">0:30</div></div>
+    </div>
+
+    <div class="milestone">
+      <div class="cap"><span>Next well</span><span id="msText">0 / 500</span></div>
+      <div class="track"><div class="fill" id="msFill"></div></div>
+    </div>
+
+    <div class="board" id="board" aria-label="Game board"></div>
+
+    <div class="banner" id="banner"></div>
+
+    <!-- START -->
+    <div class="overlay" id="startScreen">
+      <div class="logo" style="font-size:14px">charity<span class="colon" style="color:var(--yellow)">:</span> water</div>
+      <div class="big-can"><div class="jerry"><span class="handle"></span><span class="cap"></span><span class="body"></span><span class="stripe"></span></div></div>
+      <h1>Water Quest</h1>
+      <p class="tag">Tap the yellow jerry cans to bring clean water. Dodge the dirty splashes. You've got 30 seconds.</p>
+      <button class="btn btn-primary" id="startBtn">Start</button>
+      <p class="credit">Inspired by <a href="https://www.charitywater.org" target="_blank" rel="noopener">charitywater.org</a></p>
+    </div>
+
+    <!-- GAME OVER -->
+    <div class="overlay hidden" id="endScreen">
+      <h1>Time's up!</h1>
+      <p class="tag">Final score</p>
+      <div class="score-big" id="finalScore">0</div>
+      <div class="impact" id="impact"></div>
+      <button class="btn btn-primary" id="againBtn">Play again</button>
+      <a href="https://www.charitywater.org/donate" target="_blank" rel="noopener" style="width:100%;max-width:260px;text-decoration:none">
+        <button class="btn btn-ghost">Donate at charity: water</button>
+      </a>
+    </div>
+
+  </div>
+
+<script>
+(() => {
+  const GRID = 9;
+  const GAME_SECONDS = 30;
+  const POINTS_PER_WELL = 500;
+  const COST_PER_PERSON = 160; // points → one person reached
+  const CAN_POINTS = 10;
+  const MUD_PENALTY = 15;
+
+  const board   = document.getElementById('board');
+  const scoreEl = document.getElementById('score');
+  const timeEl  = document.getElementById('time');
+  const msText  = document.getElementById('msText');
+  const msFill  = document.getElementById('msFill');
+  const banner  = document.getElementById('banner');
+  const startScreen = document.getElementById('startScreen');
+  const endScreen   = document.getElementById('endScreen');
+  const finalScore  = document.getElementById('finalScore');
+  const impact      = document.getElementById('impact');
+  const muteBtn     = document.getElementById('muteBtn');
+
+  let score, timeLeft, running, wellsFunded;
+  let spawnTimer, countdownTimer;
+  let cells = [];
+  let muted = false;
+  let audioCtx = null;
+
+  // build the 3x3 grid once
+  for (let i = 0; i < GRID; i++) {
+    const cell = document.createElement('button');
+    cell.className = 'cell';
+    cell.setAttribute('aria-label', 'water hole');
+    cell.dataset.type = '';   // '', 'can', or 'mud'
+    cell.innerHTML = '<span class="pop"></span>';
+    cell.addEventListener('click', () => tap(cell));
+    board.appendChild(cell);
+    cells.push(cell);
+  }
+
+  // ---- tiny WebAudio blip, no external files ----
+  function blip(freq, type='sine'){
+    if (muted) return;
+    try{
+      audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type; o.frequency.value = freq;
+      o.connect(g); g.connect(audioCtx.destination);
+      g.gain.setValueAtTime(.12, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(.001, audioCtx.currentTime + .14);
+      o.start(); o.stop(audioCtx.currentTime + .15);
+    }catch(e){}
+  }
+
+  function spawn(){
+    const empty = cells.filter(c => c.dataset.type === '');
+    if (!empty.length) return;
+    const cell = empty[Math.floor(Math.random()*empty.length)];
+    const isMud = Math.random() < 0.2;
+    cell.dataset.type = isMud ? 'mud' : 'can';
+    const pop = cell.querySelector('.pop');
+    pop.innerHTML = isMud
+      ? '<span class="mud"></span>'
+      : '<span class="jerry"><span class="handle"></span><span class="cap"></span><span class="body"></span><span class="stripe"></span></span>';
+    requestAnimationFrame(() => cell.classList.add('active'));
+
+    // lifespan: jerry cans linger a touch longer than mud
+    const life = isMud ? 850 : 1000;
+    cell.spawnTimeout = setTimeout(() => clearCell(cell), life);
+  }
+
+  function clearCell(cell){
+    clearTimeout(cell.spawnTimeout);
+    cell.classList.remove('active','hit');
+    cell.dataset.type = '';
+    cell.querySelector('.pop').innerHTML = '';
+  }
+
+  function tap(cell){
+    if (!running) return;
+    const type = cell.dataset.type;
+    if (!type) return;            // tapped an empty hole — nothing happens
+
+    if (type === 'can'){
+      score += CAN_POINTS;
+      blip(660);
+      floatText(cell, '+'+CAN_POINTS, 'var(--good)');
+    } else {
+      score = Math.max(0, score - MUD_PENALTY);
+      blip(150, 'square');
+      floatText(cell, '−'+MUD_PENALTY, 'var(--bad)');
+    }
+    cell.classList.add('hit');
+    cell.dataset.type = '';
+    setTimeout(() => clearCell(cell), 120);
+    updateHud();
+    checkMilestone();
+  }
+
+  function floatText(cell, text, color){
+    const r = cell.getBoundingClientRect();
+    const a = document.getElementById('app').getBoundingClientRect();
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = text;
+    t.style.color = color;
+    t.style.left = (r.left - a.left + r.width/2) + 'px';
+    t.style.top  = (r.top  - a.top  + r.height/2) + 'px';
+    document.getElementById('app').appendChild(t);
+    setTimeout(() => t.remove(), 700);
+  }
+
+  function checkMilestone(){
+    const wells = Math.floor(score / POINTS_PER_WELL);
+    if (wells > wellsFunded){
+      wellsFunded = wells;
+      banner.textContent = 'You funded a well! 💧';
+      banner.classList.remove('show'); void banner.offsetWidth; banner.classList.add('show');
+      blip(880); setTimeout(()=>blip(1100), 110);
+    }
+  }
+
+  function updateHud(){
+    scoreEl.textContent = score;
+    const into = score % POINTS_PER_WELL;
+    msText.textContent = into + ' / ' + POINTS_PER_WELL;
+    msFill.style.width = (into / POINTS_PER_WELL * 100) + '%';
+  }
+
+  function tick(){
+    timeLeft--;
+    const m = Math.floor(timeLeft/60), s = String(timeLeft%60).padStart(2,'0');
+    timeEl.textContent = m + ':' + s;
+    timeEl.classList.toggle('warn', timeLeft <= 5);
+
+    // difficulty ramp: faster spawns as the clock runs down
+    const interval = Math.max(450, 900 - (GAME_SECONDS - timeLeft) * 15);
+    clearInterval(spawnTimer);
+    spawnTimer = setInterval(spawn, interval);
+
+    if (timeLeft <= 0) endGame();
+  }
+
+  function startGame(){
+    score = 0; timeLeft = GAME_SECONDS; wellsFunded = 0; running = true;
+    cells.forEach(clearCell);
+    timeEl.classList.remove('warn');
+    updateHud();
+    timeEl.textContent = '0:30';
+    startScreen.classList.add('hidden');
+    endScreen.classList.add('hidden');
+    spawn();
+    spawnTimer = setInterval(spawn, 900);
+    countdownTimer = setInterval(tick, 1000);
+  }
+
+  function endGame(){
+    running = false;
+    clearInterval(spawnTimer);
+    clearInterval(countdownTimer);
+    cells.forEach(clearCell);
+
+    const people = Math.floor(score / COST_PER_PERSON);
+    finalScore.textContent = score;
+    if (people <= 0){
+      impact.innerHTML = "Every tap counts — play again and bring clean water to your first person 💧";
+    } else {
+      impact.innerHTML = "That's clean water for <b>" + people + (people===1?" person":" people") + "</b> 💧" +
+        (wellsFunded ? "<br>and <b>" + wellsFunded + "</b> well" + (wellsFunded>1?"s":"") + " funded!" : "");
+    }
+    endScreen.classList.remove('hidden');
+  }
+
+  document.getElementById('startBtn').addEventListener('click', startGame);
+  document.getElementById('againBtn').addEventListener('click', startGame);
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    muteBtn.textContent = muted ? '♪̸' : '♪';
+    muteBtn.style.opacity = muted ? .5 : 1;
+  });
+})();
+</script>
+</body>
+</html>
